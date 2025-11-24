@@ -1,0 +1,125 @@
+Jenkins + Docker Hub + Kubernetes Setup Instructions
+
+----------------------------------------------------
+STEP 1 — Open Jenkins
+----------------------------------------------------
+URL: http://localhost:8090/
+
+----------------------------------------------------
+STEP 2 — Add Docker Hub Credentials in Jenkins
+----------------------------------------------------
+Navigate to:
+Manage Jenkins → Credentials → System → Global credentials → Add Credentials
+
+Fill the form exactly like this:
+
+Kind:        Username with password
+Username:    vivekkashyap043
+Password:    (your Docker Hub password or access token)
+ID:          dockerhub-creds
+Description: Docker Hub credentials
+
+Click "Save".
+
+These credentials are stored securely inside Jenkins.
+You NEVER hardcode passwords in the Jenkinsfile.
+
+----------------------------------------------------
+STEP 3 — Add Kubernetes kubeconfig File to Jenkins
+----------------------------------------------------
+1. Open Jenkins → Manage Jenkins
+2. Go to Credentials → System → Global credentials
+3. Click “Add Credentials”
+4. Fill the form:
+
+Kind:        Secret file
+File:        Upload → C:\Users\Vivek\.kube\config
+ID:          kubeconfig-file
+Description: Docker Desktop Kubernetes config
+
+5. Click "Save"
+
+----------------------------------------------------
+STEP 5 — Jenkins setup
+----------------------------------------------------
+
+✅ STEP 1 — Install required plugins in Jenkins
+
+Open Jenkins → Manage Jenkins
+
+Click Manage Plugins
+
+Under Available (or Installed), ensure these plugins exist:
+
+GitHub plugin
+Pipeline
+Git plugin
+GitHub Integration
+Docker Pipeline (optional, good to have)
+
+If anything is missing → Install it → Restart Jenkins.
+
+✅ STEP 2 — Create a Pipeline Job that uses your Jenkinsfile
+
+Even though your Jenkinsfile is in GitHub, Jenkins needs a job pointing to your repo.
+
+🔹 Follow these steps:
+
+Go to Jenkins Home
+Click New Item
+Enter name: salesdemo-ci
+Select Pipeline
+Click OK
+
+Now configure it:
+
+🔸 Scroll to Pipeline section:
+
+Set Definition → Pipeline script from SCM
+SCM → Git
+Repository URL → https://github.com/Vivekkashyap043/salesdemo.git
+
+
+Credentials → leave blank (public repo)
+
+Branches to build → */main
+
+Script Path → Jenkinsfile
+
+🔸 Scroll to Build Triggers
+
+Check this box:
+
+[✔] GitHub hook trigger for GITScm polling
+
+Click Save
+
+Now Jenkins knows where the Jenkinsfile is, and is waiting for GitHub to notify it.
+
+----------------------------------------------------
+STEP 5 — Create GitHub Webhook using ngrok
+----------------------------------------------------
+Run the command:
+ngrok http 8090
+
+Copy the generated HTTPS URL, example:
+https://autogenous-unconvolutely-jinny.ngrok-free.dev
+
+Set GitHub webhook URL as:
+https://<your-ngrok-url>/github-webhook/
+
+--------------------------------------------------------------------
+STEP 6 — Create namespace and deploying to kubernets (only first time)
+---------------------------------------------------------------------
+
+1. Create namespace
+kubectl apply -f k8s/namespace.yml
+
+2. Deploy your app (first time only)
+kubectl apply -n salesdemo -f k8s/deployment.yml
+kubectl apply -n salesdemo -f k8s/service.yml
+
+3. Verify
+kubectl get deployments -n salesdemo
+kubectl get pods -n salesdemo
+kubectl get svc -n salesdemo
